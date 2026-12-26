@@ -1,0 +1,5 @@
+# Real player data and backups stay out of the public repo
+*.backup.json
+/private/
+.env*
+node_modules/
