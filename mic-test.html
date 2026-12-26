@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Keyboard mic test</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d9362b,#5e130f);--ink:#fff;--card:light-dark(#fff,#1d1514);--text:light-dark(#241312,#f8ecea);--sun:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Fredoka,ui-rounded,system-ui,sans-serif;font-weight:500;overflow-x:clip}
+h1,h2,p{margin:0}h1{font-size:32px;line-height:1.05;font-weight:600}h2{font-size:24px;line-height:1.15;font-weight:600}
+.wrap{max-width:900px;margin:auto;padding:24px 16px}
+button{font:inherit;font-size:18px;font-weight:600;min-height:48px;padding:8px 22px;border:0;border-radius:24px;background:var(--sun);color:#241312;cursor:pointer}
+button.plain{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+button:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+button:disabled{opacity:.45;cursor:default}[hidden]{display:none!important}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#note{font-size:clamp(120px,34vw,220px);line-height:1;font-weight:600;text-align:center;margin-top:12px}
+#note small{font-size:.35em}
+#status{text-align:center;min-height:3em}
+#meter{height:14px;border-radius:7px;background:#0004;overflow:hidden;flex:1 1 160px}
+#meter i{display:block;height:100%;width:0;background:var(--sun)}
+#keys{display:block;width:100%;height:auto;background:#1a0f0e}
+.white{fill:#fff}.black{fill:#1a0f0e}rect.target{fill:#ffd23f}rect.good{fill:#1f9d55}rect.bad{fill:#f08a80}
+</style>
+<main>
+<div class="wrap">
+  <a href="./" style="color:inherit">Back to Key Quest</a>
+  <h1>Can it hear your keyboard?</h1>
+  <div id="note" aria-live="polite">?</div>
+  <p id="status">Turn the mic on, then play one key at a time.</p>
+  <div class="row">
+    <button id="mic">Turn mic on</button>
+    <span>Sound level</span><div id="meter"><i></i></div>
+  </div>
+</div>
+<svg id="keys" role="img" aria-label="Piano keyboard showing the note heard"></svg>
+</main>
+<style>
+#check{background:var(--card);color:var(--text)}
+#check .wrap{display:grid;gap:16px;padding-block:32px}
+#ask{font-size:28px;font-weight:600;line-height:1.2}
+#dots{display:flex;flex-wrap:wrap;gap:8px}
+#dots span{width:52px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:16px;box-shadow:inset 0 0 0 2px #8886}
+#dots .now{box-shadow:inset 0 0 0 3px var(--bg)}#dots .ok{background:var(--sun);color:#241312}#dots .miss{background:var(--bg);color:#fff}
+#report{white-space:pre-wrap;user-select:all}
+ul{margin:0;padding-left:1.2em}
+</style>
+<section id="check"><div class="wrap">
+  <h2>12-note check</h2>
+  <p id="ask">Play each note it asks for, and it scores what it heard.</p>
+  <div id="dots"></div>
+  <p id="report" hidden></p>
+  <div class="row">
+    <button id="start" disabled>Start check</button>
+    <button id="skip" class="plain" hidden>Skip this note</button>
+    <button id="copy" class="plain" hidden>Copy result</button>
+  </div>
+  <h2>Set up the keyboard</h2>
+  <ul>
+    <li>Plain piano sound, with rhythm and accompaniment off</li>
+    <li>Headphones unplugged, volume about halfway</li>
+    <li>Tablet or phone on the music stand</li>
+    <li>Middle C is the third C from the left end</li>
+  </ul>
+</div></section>
+<script type="module">
+import { noteName, noteOctave, fullName, LOWEST_MIDI, HIGHEST_MIDI } from './js/pitch.js';
+import { Mic, micProblem } from './js/mic.js';
+import { Keys } from './js/keys.js';
+
+const $ = (id) => document.getElementById(id);
+const keys = new Keys($('keys'), LOWEST_MIDI, HIGHEST_MIDI);
+const level = (n) => { $('meter').firstChild.style.width = `${n * 100}%`; };
+const mark = (heardMidi) => {
+  const target = check ? TARGETS[check.results.length] : null;
+  keys.mark({ target, [heardMidi === target || !check ? 'good' : 'bad']: heardMidi });
+};
+
+const mic = new Mic({
+  onReady() {
+    $('status').textContent = 'Listening. Play one key at a time.';
+    $('start').disabled = false;
+  },
+  onLevel: level,
+  onNote({ midi, cents }) {
+    $('note').innerHTML = `${noteName(midi)}<small>${noteOctave(midi)}</small>`;
+    const tuning = Math.abs(cents) < 15 ? 'in tune' : `${Math.abs(cents)}% of a key ${cents > 0 ? 'sharp' : 'flat'}`;
+    $('status').textContent = `Heard ${fullName(midi)}, ${tuning}.`;
+    if (check) answer(midi);
+    mark(midi);
+  },
+  onStop() {
+    level(0);
+    $('mic').textContent = 'Turn mic on';
+    $('status').textContent = 'The mic is off.';
+    $('start').disabled = true;
+    if (check) endCheck(false);
+    mark(null);
+  },
+});
+
+async function micOn() {
+  $('mic').disabled = true;
+  $('status').textContent = 'Shh, checking how quiet the room is…';
+  $('mic').textContent = 'Turn mic off';
+  try {
+    await mic.start();
+  } catch (error) {
+    $('status').textContent = micProblem(error);
+  }
+  $('mic').disabled = false;
+}
+
+// Guided check: a scale, one key three times, then a low and a high note
+const TARGETS = [60, 62, 64, 65, 67, 69, 71, 72, 60, 60, 48, 84];
+let check = null;
+
+function describe(i) {
+  const m = TARGETS[i];
+  if (i === 9) return 'Play middle C again, the yellow key';
+  const where = { 60: 'middle C', 72: 'the C above middle C', 48: 'the C below middle C', 84: 'the C two above middle C' }[m];
+  return `Play ${where ?? noteName(m)}, the yellow key`;
+}
+
+function drawCheck(message) {
+  const i = check.results.length;
+  $('dots').innerHTML = TARGETS.map((m, n) => {
+    const r = check.results[n];
+    return `<span class="${r ? (r.ok ? 'ok' : 'miss') : n === i ? 'now' : ''}">${fullName(m)}</span>`;
+  }).join('');
+  if (i < TARGETS.length) $('ask').textContent = (message ? message + ' ' : '') + describe(i);
+}
+
+function startCheck() {
+  check = { results: [], wrong: [] };
+  $('report').hidden = $('copy').hidden = true;
+  $('skip').hidden = false;
+  $('start').textContent = 'Start again';
+  drawCheck();
+  mark(null);
+}
+
+function answer(midi) {
+  const target = TARGETS[check.results.length];
+  if (midi === target) next(false);
+  else {
+    check.wrong.push(midi);
+    drawCheck(`Heard ${fullName(midi)}.`);
+  }
+}
+
+function next(skipped) {
+  check.results.push({ ok: !skipped && !check.wrong.length, skipped, wrong: check.wrong });
+  check.wrong = [];
+  if (check.results.length === TARGETS.length) endCheck(true);
+  else drawCheck();
+  mark(null);
+}
+
+function endCheck(finished) {
+  $('skip').hidden = true;
+  if (finished) {
+    drawCheck();
+    const { results } = check;
+    const right = results.filter((r) => r.ok).length;
+    $('ask').textContent = `${right} of ${TARGETS.length} heard right first time`;
+    const lines = results.flatMap((r, i) => r.ok ? [] :
+      [`${fullName(TARGETS[i])}: ${r.wrong.length ? 'heard ' + r.wrong.map(fullName).join(', ') + ' first' : 'nothing heard'}${r.skipped ? ', skipped' : ''}`]);
+    const device = /iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 ? 'iPad'
+      : /Android/.test(navigator.userAgent) ? 'Android' : 'Other device';
+    $('report').textContent = [`Mic test on ${device}: ${right}/${TARGETS.length} right first time`, ...lines,
+      `Quiet level ${mic.threshold.toFixed(4)}, ${mic.sampleRate} Hz`].join('\n');
+    $('report').hidden = $('copy').hidden = false;
+    $('copy').textContent = 'Copy result';
+  } else {
+    $('ask').textContent = 'The check stopped because the mic went off.';
+  }
+  check = null;
+}
+
+$('mic').onclick = () => (mic.running ? mic.stop() : micOn());
+$('start').onclick = startCheck;
+$('skip').onclick = () => next(true);
+$('copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('report').textContent);
+    $('copy').textContent = 'Copied';
+  } catch {
+    $('copy').textContent = 'Tap the text to select it';
+  }
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden) mic.stop(); });
+</script>
+</body>
+</html>

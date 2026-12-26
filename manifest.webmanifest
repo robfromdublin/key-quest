@@ -1,0 +1,16 @@
+{
+  "name": "Key Quest",
+  "short_name": "Key Quest",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#d9362b",
+  "theme_color": "#d9362b",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

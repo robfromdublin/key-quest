@@ -1,0 +1,75 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#d9362b, #5e130f);
+  --card: light-dark(#fff, #1d1514);
+  --text: light-dark(#241312, #f8ecea);
+  --sun: #ffd23f;
+  --dark: #1a0f0e;
+  --good: #1f9d55;
+}
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; background: var(--card); color: #fff; font: 500 17px/1.5 Fredoka, ui-rounded, system-ui, sans-serif; overflow-x: clip; }
+main { background: var(--bg); }
+h1, h2, p { margin: 0; }
+h1 { font-size: 40px; line-height: 1.05; font-weight: 600; }
+h2 { font-size: 24px; line-height: 1.15; font-weight: 600; }
+a { color: inherit; }
+b { font-weight: 600; }
+.wrap { max-width: 900px; margin: auto; padding: 24px 16px; display: grid; gap: 16px; }
+.card { background: var(--card); color: var(--text); }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.small { font-size: 15px; }
+
+button, input, select { font: inherit; min-height: 48px; border-radius: 24px; border: 0; }
+button { font-weight: 600; font-size: 18px; padding: 8px 22px; background: var(--sun); color: var(--dark); cursor: pointer; }
+button.plain { background: transparent; color: inherit; box-shadow: inset 0 0 0 2px currentColor; }
+input, select { padding: 8px 18px; background: #fff; color: var(--dark); box-shadow: inset 0 0 0 2px #8887; max-width: 100%; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+
+/* Home */
+#players button[aria-pressed=false] { background: transparent; color: inherit; box-shadow: inset 0 0 0 2px currentColor; }
+#songs { display: grid; gap: 10px; }
+#songs button { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 16px; text-align: left; border-radius: 18px; padding: 14px 18px; font-size: 20px; background: light-dark(#fbe9e7, #33201e); color: inherit; }
+#songs small { display: block; font-size: 15px; font-weight: 500; }
+.stars { letter-spacing: 3px; font-size: 24px; color: light-dark(#c98a00, #ffd23f); white-space: nowrap; }
+
+/* Player */
+#play .bar { display: flex; align-items: center; padding-block: 12px; }
+#play h1 { font-size: 24px; }
+#music { display: flex; background: #fff; color: var(--dark); height: clamp(170px, 30vh, 270px); }
+#clef { height: 100%; flex: none; }
+#window { flex: 1; overflow: hidden; }
+#score { height: 100%; display: block; transition: transform .25s; will-change: transform; }
+.playing #score { transition: none; }
+.line { stroke: #7b6d6b; stroke-width: 1.3; fill: none; }
+.clef { fill: none; stroke: currentColor; stroke-width: .22; stroke-linecap: round; }
+.ink, .head { fill: currentColor; }
+.open { fill: #fff; stroke: currentColor; stroke-width: 2.4; }
+.stem { fill: none; stroke: currentColor; stroke-width: 2; }
+.time { font: 600 27px Fredoka, sans-serif; fill: currentColor; text-anchor: middle; }
+.accidental { font-size: 20px; text-anchor: middle; fill: currentColor; }
+.name { font-size: 19px; font-weight: 600; text-anchor: middle; fill: currentColor; visibility: hidden; }
+.names-on .name, .note.now.reveal .name { visibility: visible; }
+.note.done { color: var(--good); }
+.note.now { color: #d9362b; }
+#ball { fill: var(--sun); stroke: var(--dark); stroke-width: 2; }
+.controls { padding-block: 14px; gap: 12px; }
+#message { font-size: 24px; font-weight: 600; line-height: 1.25; min-height: 2.5em; display: flex; align-items: center; }
+#stars { font-size: 56px; line-height: 1; letter-spacing: 6px; color: var(--sun); }
+#meter { flex: 1 1 80px; height: 12px; border-radius: 6px; background: #0004; overflow: hidden; }
+#meter i { display: block; height: 100%; width: 0; background: var(--sun); }
+#keys, #map { display: block; width: 100%; background: var(--dark); }
+#keys { height: auto; max-height: 34vh; min-height: 130px; }
+.white { fill: #fff; }
+.black { fill: var(--dark); stroke: #fff3; }
+.outside.white { fill: #a99c9a; }
+#map .white:not(.outside) { fill: var(--sun); }
+rect.target { fill: var(--sun) !important; stroke: #d9362b; stroke-width: 5; }
+rect.good { fill: var(--good) !important; }
+rect.bad { fill: #f08a80 !important; }
+#keys text { font-size: 20px; font-weight: 600; text-anchor: middle; fill: var(--dark); }
+#keys:not(.names-on) .names { display: none; }
+.options { display: grid; grid-template-columns: auto 1fr; gap: 12px 16px; align-items: center; max-width: 480px; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
